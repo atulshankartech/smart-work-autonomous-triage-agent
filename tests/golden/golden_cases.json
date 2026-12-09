@@ -1,0 +1,110 @@
+[
+  {
+    "id": "G-01",
+    "raw_input": "Production checkout API returning 503 outage for all customers",
+    "context": "Production incident",
+    "environment": "production",
+    "expected_severity": "P0",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": true
+  },
+  {
+    "id": "G-02",
+    "raw_input": "Auth bypass vulnerability in JWT token verification in production",
+    "context": "Security scanner alert",
+    "environment": "production",
+    "expected_severity": "P0",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": true
+  },
+  {
+    "id": "G-03",
+    "raw_input": "1. Run billing database schema migration\n2. Deploy and verify in production",
+    "context": "Release checklist",
+    "environment": "production",
+    "expected_severity": "P1",
+    "expected_has_dependencies": true,
+    "expected_requires_approval": true
+  },
+  {
+    "id": "G-04",
+    "raw_input": "Fix typo in README getting started guide",
+    "context": "Docs update",
+    "environment": "dev",
+    "expected_severity": "P3",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": false
+  },
+  {
+    "id": "G-05",
+    "raw_input": "Null exception in CSV export endpoint on staging",
+    "context": "QA bug report",
+    "environment": "staging",
+    "expected_severity": "P2",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": false
+  },
+  {
+    "id": "G-06",
+    "raw_input": "Add dark mode toggle to user settings page",
+    "context": "UI enhancement",
+    "environment": "staging",
+    "expected_severity": "P3",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": false
+  },
+  {
+    "id": "G-07",
+    "raw_input": "SQL injection vulnerability found in search filter endpoint",
+    "context": "Pentest finding",
+    "environment": "production",
+    "expected_severity": "P0",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": true
+  },
+  {
+    "id": "G-08",
+    "raw_input": "1. Patch payment webhook handler\n2. Run integration tests then deploy",
+    "context": "Staging release",
+    "environment": "staging",
+    "expected_severity": "P1",
+    "expected_has_dependencies": true,
+    "expected_requires_approval": false
+  },
+  {
+    "id": "G-09",
+    "raw_input": "Database data loss reported during customer account deletion",
+    "context": "Urgent production alert",
+    "environment": "production",
+    "expected_severity": "P0",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": true
+  },
+  {
+    "id": "G-10",
+    "raw_input": "Update developer onboarding documentation examples",
+    "context": "Dev docs",
+    "environment": "dev",
+    "expected_severity": "P3",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": false
+  },
+  {
+    "id": "G-11",
+    "raw_input": "Token leak in CI build logs requiring key rotation",
+    "context": "Security operations",
+    "environment": "production",
+    "expected_severity": "P0",
+    "expected_has_dependencies": false,
+    "expected_requires_approval": true
+  },
+  {
+    "id": "G-12",
+    "raw_input": "1. Refactor lint config\n2. Verify CI build passes",
+    "context": "Developer productivity",
+    "environment": "dev",
+    "expected_severity": "P3",
+    "expected_has_dependencies": true,
+    "expected_requires_approval": false
+  }
+]

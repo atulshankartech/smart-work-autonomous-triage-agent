@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Task &amp; Bug Triage Agent — Challenge 1: Autonomous Systems</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-flex">
+      <div>
+        <p class="challenge-pill">Challenge 1: Autonomous Systems</p>
+        <h1>Smart Task &amp; Bug Triage Agent</h1>
+        <p class="header-sub">
+          4-Stage Autonomous Pipeline: Planner &rarr; Dependency-Ordered Tool Executor &rarr; Bounded Self-Critic &rarr; Dual Engine
+        </p>
+      </div>
+      <div class="header-controls">
+        <div class="status-pill" id="engine-status" role="status" aria-live="polite">
+          Engine: Checking...
+        </div>
+        <div class="theme-buttons">
+          <button type="button" id="dark-toggle" class="btn-header" aria-pressed="false">Dark Mode</button>
+          <button type="button" id="contrast-toggle" class="btn-header" aria-pressed="false">High Contrast</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="scenario-nav" aria-label="Sample triage scenarios">
+    <div class="container nav-inner">
+      <span class="nav-label">One-Click Samples:</span>
+      <button type="button" class="btn-scenario" data-scenario="outage">Production Outage Bug</button>
+      <button type="button" class="btn-scenario" data-scenario="feature">Messy Feature Request</button>
+      <button type="button" class="btn-scenario" data-scenario="checklist">Broken Deployment Checklist</button>
+      <button type="button" class="btn-scenario" data-scenario="security">Security Incident</button>
+    </div>
+  </nav>
+
+  <main id="main-content" class="container main-stack">
+    <section class="card" aria-labelledby="input-heading">
+      <h2 id="input-heading">1. Submit Task, Bug Report, or Incident</h2>
+      <p class="muted" id="input-help">
+        Enter unstructured work items, logs, or feature requests. User text is treated strictly as untrusted data.
+      </p>
+
+      <form id="triage-form" novalidate>
+        <div class="field">
+          <label for="raw-input">Unstructured Input <span aria-hidden="true">*</span></label>
+          <textarea
+            id="raw-input"
+            name="raw_input"
+            rows="5"
+            required
+            aria-required="true"
+            aria-describedby="input-help"
+            placeholder="Paste messy bug report, broken checklist, or incident log..."
+          ></textarea>
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="context-input">Constraints &amp; Context</label>
+            <input
+              id="context-input"
+              name="context"
+              type="text"
+              aria-describedby="context-help"
+              placeholder="e.g., Zero downtime required; no schema changes"
+            >
+            <span id="context-help" class="help-small">Used to detect policy contradictions and blast radius.</span>
+          </div>
+
+          <div class="field">
+            <label for="env-select">Environment</label>
+            <select id="env-select" name="environment" aria-describedby="env-help">
+              <option value="production" selected>Production</option>
+              <option value="staging">Staging</option>
+              <option value="dev">Development</option>
+            </select>
+            <span id="env-help" class="help-small">Higher environments raise risk checks.</span>
+          </div>
+
+          <div class="field">
+            <label for="autonomy-select">Autonomy Dial</label>
+            <select id="autonomy-select" name="autonomy_level" aria-describedby="autonomy-help">
+              <option value="suggest_only">Suggest only</option>
+              <option value="draft_actions" selected>Draft actions (default)</option>
+              <option value="auto_run_safe">Auto-run safe steps</option>
+            </select>
+            <span id="autonomy-help" class="help-small">Irreversible actions always require human approval.</span>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <label class="check-inline" for="prefer-live">
+            <input type="checkbox" id="prefer-live" name="prefer_live_llm" checked aria-describedby="live-help">
+            <span id="live-help">Use Gemini API if configured (auto-fallback to Offline)</span>
+          </label>
+          <button type="submit" id="submit-btn" class="btn-primary">Run 4-Stage Autonomous Agent</button>
+        </div>
+
+        <div id="form-error" class="alert-error" role="alert" hidden></div>
+      </form>
+    </section>
+
+    <section id="results-region" class="results-stack" aria-labelledby="results-heading" hidden>
+      <div class="results-top">
+        <h2 id="results-heading" tabindex="-1">2. Autonomous Execution Results</h2>
+        <div class="meta-badges">
+          <span id="challenge-tag" class="badge"></span>
+          <span id="engine-tag" class="badge"></span>
+          <span id="autonomy-tag" class="badge"></span>
+        </div>
+      </div>
+
+      <div id="action-status" class="sr-only" role="status" aria-live="polite"></div>
+      <p id="fallback-note" class="alert-info" hidden></p>
+
+      <div class="export-bar" role="group" aria-label="Export results">
+        <button type="button" id="export-md-btn" class="btn-outline">Export Markdown</button>
+        <button type="button" id="export-json-btn" class="btn-outline">Export JSON</button>
+        <button type="button" id="copy-plan-btn" class="btn-outline">Copy Checklist</button>
+      </div>
+
+      <section class="card" aria-labelledby="trace-heading">
+        <div class="section-head">
+          <h3 id="trace-heading">Visible Execution Trace (Pipeline &amp; Tools)</h3>
+          <button type="button" id="toggle-trace-btn" class="btn-outline" aria-expanded="true" aria-controls="trace-container">
+            Collapse Trace
+          </button>
+        </div>
+        <div id="trace-container">
+          <ol id="stage-trace-list" class="trace-list"></ol>
+          <h4>Tool Execution Log (Dependency Order)</h4>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Tool</th>
+                  <th scope="col">Task</th>
+                  <th scope="col">Reason Chosen</th>
+                  <th scope="col">Output Summary</th>
+                  <th scope="col">Duration</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="tool-trace-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="stage1-heading">
+        <h3 id="stage1-heading">Stage 1: Goal &amp; Task Planner</h3>
+        <p id="planner-summary" class="muted"></p>
+        <p id="cycle-warning" class="alert-error" role="alert" hidden></p>
+        <ul id="subtasks-list" class="card-list"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="stage2-heading">
+        <h3 id="stage2-heading">Stage 2: Triage, Risk, Decision Transparency &amp; Dry-Run Artifacts</h3>
+        <p id="triage-summary" class="muted"></p>
+        <div id="contradictions-panel" class="alert-error" hidden>
+          <h4>Contradictions &amp; Policy Conflicts</h4>
+          <ul id="contradictions-list"></ul>
+        </div>
+        <div id="gaps-panel" class="alert-warn" hidden>
+          <h4>Flagged Missing Information</h4>
+          <ul id="gaps-list"></ul>
+        </div>
+        <div id="unknown-panel" class="alert-info" hidden>
+          <h4>What I Could Not Determine</h4>
+          <ul id="unknown-list"></ul>
+        </div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Task</th>
+                <th scope="col">Severity</th>
+                <th scope="col">Confidence</th>
+                <th scope="col">Why This Priority</th>
+                <th scope="col">Risk &amp; Mitigations</th>
+                <th scope="col">Assumptions</th>
+                <th scope="col">Owner</th>
+              </tr>
+            </thead>
+            <tbody id="triage-table-body"></tbody>
+          </table>
+        </div>
+
+        <div id="artifacts-container" hidden>
+          <h4>Dry-Run Action Artifacts (Generated, Never Executed)</h4>
+          <div id="artifacts-grid" class="diff-grid"></div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="stage3-heading">
+        <h3 id="stage3-heading">Stage 3: Self-Critic &amp; Bounded Refiner</h3>
+        <p id="refiner-summary" class="muted"></p>
+
+        <h4>Self-Correction Diff (Before &rarr; After)</h4>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Target</th>
+                <th scope="col">Before</th>
+                <th scope="col">After</th>
+                <th scope="col">Why</th>
+              </tr>
+            </thead>
+            <tbody id="diff-table-body"></tbody>
+          </table>
+        </div>
+
+        <h4>Final Prioritized Execution Checklist &amp; Human Approval Gates</h4>
+        <ol id="checklist-list" class="checklist-list"></ol>
+      </section>
+
+      <section class="card" aria-labelledby="replan-heading">
+        <h3 id="replan-heading">Adaptive Replanning (Add New Information)</h3>
+        <p class="muted" id="replan-help">
+          Simulate changing circumstances (e.g., &ldquo;rollback failed&rdquo;) to replan only affected tasks and inspect the Plan Delta.
+        </p>
+        <form id="replan-form" class="replan-row" novalidate>
+          <div class="field replan-input-wrap">
+            <label for="new-info-input">New Information</label>
+            <input
+              id="new-info-input"
+              name="new_information"
+              type="text"
+              aria-describedby="replan-help"
+              placeholder="e.g., rollback failed and checkout error rate doubled"
+            >
+          </div>
+          <button type="submit" id="replan-btn" class="btn-primary">Replan Affected Tasks</button>
+        </form>
+        <div id="replan-error" class="alert-error" role="alert" hidden></div>
+        <div id="plan-delta-box" class="alert-info" hidden>
+          <h4>Plan Delta</h4>
+          <ul id="plan-delta-list"></ul>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Smart Task &amp; Bug Triage Agent &bull; Challenge 1: Autonomous Systems &bull; Built with Google Antigravity &amp; Gemini API</p>
+    </div>
+  </footer>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
