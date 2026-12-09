@@ -19,3 +19,7 @@ pythonpath = ["."]
 
 [tool.vercel]
 entrypoint = "api/index.py"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*", "api*"]

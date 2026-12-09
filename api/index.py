@@ -75,7 +75,7 @@ def _read_json_body(environ: dict[str, Any]) -> tuple[dict[str, Any] | None, str
 def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> Iterable[bytes]:
     """WSGI application entrypoint for Vercel Python runtime."""
     method = str(environ.get("REQUEST_METHOD", "GET")).upper()
-    path = str(environ.get("PATH_INFO", "/")).split("?", 1)[0]
+    path = (str(environ.get("PATH_INFO", "/")) or "/").split("?", 1)[0]
 
     if method == "GET":
         if path in {"/api/health", "/health"}:
@@ -97,7 +97,8 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> Iterable
         return _json_response(start_response, "404 Not Found", {"error": "Endpoint not found."})
 
     if method == "POST":
-        client_ip = str(environ.get("REMOTE_ADDR", "unknown"))
+        forwarded = str(environ.get("HTTP_X_FORWARDED_FOR", "")).split(",")[0].strip()
+        client_ip = forwarded or str(environ.get("REMOTE_ADDR", "unknown"))
         allowed, retry_after = _RATE_LIMITER.allow(client_ip)
         if not allowed:
             return _json_response(
