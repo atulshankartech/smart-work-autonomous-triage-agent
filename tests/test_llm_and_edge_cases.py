@@ -16,7 +16,7 @@ from src.agent.orchestrator import AutonomousTriageOrchestrator
 from src.services.llm_adapter import GeminiLLMAdapter, LLMAdapterError
 from src.services.rate_limiter import RateLimiter
 from src.services.server import TriageRequestHandler, create_server
-from api.index import handler as vercel_handler
+from api.index import app as vercel_wsgi_app
 from src.services.validator import (
     InputValidationError,
     validate_new_information,
@@ -211,7 +211,29 @@ class LLMAdapterAndEdgeTests(unittest.TestCase):
             validate_new_information("x" * 2001)
 
     def test_http_static_404_429_and_malformed_requests(self) -> None:
-        self.assertTrue(issubclass(vercel_handler, TriageRequestHandler))
+        captured: list[tuple[str, list[tuple[str, str]]]] = []
+
+        def _start(status: str, headers: list[tuple[str, str]]) -> None:
+            captured.append((status, headers))
+
+        body = b"".join(vercel_wsgi_app({"REQUEST_METHOD": "GET", "PATH_INFO": "/api/health"}, _start))
+        self.assertEqual(captured[0][0], "200 OK")
+        self.assertEqual(json.loads(body.decode("utf-8"))["status"], "ok")
+        triage_raw = json.dumps({"raw_input": "Checkout API 503 outage", "prefer_live_llm": False}).encode("utf-8")
+        triage_body = b"".join(
+            vercel_wsgi_app(
+                {
+                    "REQUEST_METHOD": "POST",
+                    "PATH_INFO": "/api/triage",
+                    "CONTENT_LENGTH": str(len(triage_raw)),
+                    "wsgi.input": io.BytesIO(triage_raw),
+                    "REMOTE_ADDR": "127.0.0.1",
+                },
+                _start,
+            )
+        )
+        self.assertEqual(captured[1][0], "200 OK")
+        self.assertIn("refiner", json.loads(triage_body.decode("utf-8")))
         os.environ["TRIAGE_QUIET_LOGS"] = "1"
         server = create_server(
             host="127.0.0.1",
