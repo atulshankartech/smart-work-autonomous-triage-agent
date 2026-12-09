@@ -16,3 +16,6 @@ triage-server = "src.services.server:main"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.vercel]
+entrypoint = "api/index.py"

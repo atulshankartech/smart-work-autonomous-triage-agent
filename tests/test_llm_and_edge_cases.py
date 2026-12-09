@@ -15,7 +15,8 @@ from src.agent.models import AutonomyLevel
 from src.agent.orchestrator import AutonomousTriageOrchestrator
 from src.services.llm_adapter import GeminiLLMAdapter, LLMAdapterError
 from src.services.rate_limiter import RateLimiter
-from src.services.server import create_server
+from src.services.server import TriageRequestHandler, create_server
+from api.index import handler as vercel_handler
 from src.services.validator import (
     InputValidationError,
     validate_new_information,
@@ -210,6 +211,7 @@ class LLMAdapterAndEdgeTests(unittest.TestCase):
             validate_new_information("x" * 2001)
 
     def test_http_static_404_429_and_malformed_requests(self) -> None:
+        self.assertTrue(issubclass(vercel_handler, TriageRequestHandler))
         os.environ["TRIAGE_QUIET_LOGS"] = "1"
         server = create_server(
             host="127.0.0.1",
