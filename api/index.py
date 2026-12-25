@@ -97,6 +97,8 @@ def app(environ: dict[str, Any], start_response: Callable[..., Any]) -> Iterable
         return _json_response(start_response, "404 Not Found", {"error": "Endpoint not found."})
 
     if method == "POST":
+        if path not in {"/api/triage", "/api/replan"}:
+            return _json_response(start_response, "404 Not Found", {"error": "Endpoint not found."})
         forwarded = str(environ.get("HTTP_X_FORWARDED_FOR", "")).split(",")[0].strip()
         client_ip = forwarded or str(environ.get("REMOTE_ADDR", "unknown"))
         allowed, retry_after = _RATE_LIMITER.allow(client_ip)

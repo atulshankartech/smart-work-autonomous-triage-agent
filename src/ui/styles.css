@@ -20,6 +20,11 @@
   --low-fg: #065f46;
 }
 
+/* Layout classes (e.g. .results-stack { display: flex }) would otherwise override the hidden attribute. */
+[hidden] {
+  display: none !important;
+}
+
 html.theme-dark {
   --bg: #0b1120;
   --surface: #111827;
