@@ -315,8 +315,21 @@ function renderAll(data) {
 
   const region = document.getElementById("results-region");
   region.hidden = false;
-  document.getElementById("results-heading").focus();
-  announce(`Triage complete using ${data.engine_label} engine.`);
+  if (data.plan_delta) {
+    document.getElementById("plan-delta-heading").focus();
+    announce(`Replan complete. ${data.plan_delta.affected_task_ids.length} task(s) affected.`);
+  } else {
+    document.getElementById("results-heading").focus();
+    announce(`Triage complete using ${data.engine_label} engine.`);
+  }
+}
+
+async function readJson(res) {
+  try {
+    return await res.json();
+  } catch {
+    return {};
+  }
 }
 
 function toMarkdown(data) {
@@ -396,9 +409,21 @@ function init() {
   });
 
   document.getElementById("copy-plan-btn").addEventListener("click", async () => {
-    if (!lastResult || !navigator.clipboard) return;
-    await navigator.clipboard.writeText(toMarkdown(lastResult));
-    announce("Checklist copied to clipboard.");
+    if (!lastResult) return;
+    const btn = document.getElementById("copy-plan-btn");
+    let message = "Copied!";
+    try {
+      if (!navigator.clipboard) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(toMarkdown(lastResult));
+      announce("Checklist copied to clipboard.");
+    } catch {
+      message = "Copy blocked - use Export";
+      announce("Could not access the clipboard. Use Export Markdown instead.");
+    }
+    btn.textContent = message;
+    setTimeout(() => {
+      btn.textContent = "Copy Checklist";
+    }, 2000);
   });
 
   document.getElementById("triage-form").addEventListener("submit", async (e) => {
@@ -418,9 +443,9 @@ function init() {
           prefer_live_llm: preferLive.checked,
         }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
-        errorBox.textContent = data.error || "Invalid input.";
+        errorBox.textContent = data.error || `Request failed (HTTP ${res.status}).`;
         errorBox.hidden = false;
         return;
       }
@@ -437,7 +462,10 @@ function init() {
   document.getElementById("replan-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const replanErr = document.getElementById("replan-error");
+    const replanBtn = document.getElementById("replan-btn");
     replanErr.hidden = true;
+    replanBtn.disabled = true;
+    replanBtn.textContent = "Replanning...";
     try {
       const res = await fetch("/api/replan", {
         method: "POST",
@@ -451,9 +479,9 @@ function init() {
           new_information: document.getElementById("new-info-input").value,
         }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) {
-        replanErr.textContent = data.error || "Unable to replan.";
+        replanErr.textContent = data.error || `Unable to replan (HTTP ${res.status}).`;
         replanErr.hidden = false;
         return;
       }
@@ -461,6 +489,9 @@ function init() {
     } catch {
       replanErr.textContent = "Network error contacting server.";
       replanErr.hidden = false;
+    } finally {
+      replanBtn.disabled = false;
+      replanBtn.textContent = "Replan Affected Tasks";
     }
   });
 }
