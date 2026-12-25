@@ -18,7 +18,7 @@ testpaths = ["tests"]
 pythonpath = ["."]
 
 [tool.vercel]
-entrypoint = "api/index.py"
+entrypoint = "api.index:app"
 
 [tool.setuptools.packages.find]
 where = ["."]
